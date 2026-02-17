@@ -1,0 +1,17 @@
+# Python virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# R history
+.Rhistory
+.RData
+
+# Output files
+outputs/
+
+# OS files
+.DS_Store
+Thumbs.db
