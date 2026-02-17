@@ -2,26 +2,40 @@
 # 1) Simulate panel data
 # 2) Estimate a fixed-effects model with fixest
 # 3) Print model summary
-# 4) Save tidy coefficients to CSV
+# 4) Save tidy coefficients and a simple figure
 
 # -----------------------------
 # Load required packages
 # -----------------------------
-if (!requireNamespace("fixest", quietly = TRUE)) {
-  stop("Package 'fixest' is required. Install it with: install.packages('fixest')")
-}
-if (!requireNamespace("broom", quietly = TRUE)) {
-  stop("Package 'broom' is required. Install it with: install.packages('broom')")
+required_pkgs <- c("fixest", "broom", "here", "ggplot2")
+for (pkg in required_pkgs) {
+  if (!requireNamespace(pkg, quietly = TRUE)) {
+    stop(
+      paste0("Package '", pkg, "' is required. ",
+             "Install with: Rscript environment/r_packages.R")
+    )
+  }
 }
 
 library(fixest)
 library(broom)
+library(here)
+library(ggplot2)
 
 # -----------------------------
-# Make results reproducible
-# Keep this seed aligned with econ_demo.py.
+# Reproducible random seed
+# Keep this seed aligned with code/python/econ_demo.py.
 # -----------------------------
 set.seed(123)
+
+# -----------------------------
+# Resolve project paths from repository root
+# -----------------------------
+root_dir <- here::here()
+tables_dir <- file.path(root_dir, "outputs", "tables")
+figures_dir <- file.path(root_dir, "outputs", "figures")
+dir.create(tables_dir, showWarnings = FALSE, recursive = TRUE)
+dir.create(figures_dir, showWarnings = FALSE, recursive = TRUE)
 
 # -----------------------------
 # Define panel structure
@@ -75,13 +89,14 @@ panel_df$y <- 1.2 +
   year_fe[as.character(panel_df$year)] +
   noise
 
-# Convert FE variables to factors (good practice for panel-style models)
+# Convert FE variables to factors
 panel_df$country <- as.factor(panel_df$country)
 panel_df$year <- as.factor(panel_df$year)
 
 # -----------------------------
-# Estimate model with fixest
-# y ~ x1 + x2 | country + year
+# Estimate fixed-effects model
+# Assumption (brief): conditional on FE and covariates,
+# remaining error is mean independent.
 # -----------------------------
 model_fe <- feols(y ~ x1 + x2 | country + year, data = panel_df)
 
@@ -89,15 +104,25 @@ model_fe <- feols(y ~ x1 + x2 | country + year, data = panel_df)
 model_sum <- summary(model_fe, vcov = ~country)
 print(model_sum)
 
-# -----------------------------
 # Build tidy coefficient table
-# -----------------------------
 coef_table <- tidy(model_sum)
 
-# -----------------------------
 # Save output table
-# -----------------------------
-dir.create("outputs/tables", showWarnings = FALSE, recursive = TRUE)
-write.csv(coef_table, file = "outputs/tables/r_coefs.csv", row.names = FALSE)
+write.csv(coef_table, file = file.path(tables_dir, "r_coefs.csv"), row.names = FALSE)
 
-cat("\nSaved tidy coefficients to outputs/tables/r_coefs.csv\n")
+# Save a simple figure
+plot_obj <- ggplot(panel_df, aes(x = x1, y = y)) +
+  geom_point(alpha = 0.6) +
+  geom_smooth(method = "lm", se = FALSE, color = "red") +
+  labs(title = "Simulated Data: y vs x1", x = "x1", y = "y") +
+  theme_minimal()
+
+ggsave(
+  filename = file.path(figures_dir, "r_plot.png"),
+  plot = plot_obj,
+  width = 8,
+  height = 5,
+  dpi = 150
+)
+
+cat("\nSaved outputs to outputs/tables and outputs/figures\n")

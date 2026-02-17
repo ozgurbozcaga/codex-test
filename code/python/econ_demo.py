@@ -8,9 +8,16 @@ import pandas as pd
 import statsmodels.formula.api as smf
 
 
+def project_root() -> Path:
+    """Return the repository root from this file location."""
+    return Path(__file__).resolve().parents[2]
+
+
 def main() -> None:
+    root = project_root()
+
     # Use a fixed random seed so results are reproducible.
-    # Keep this seed aligned with econ_demo.R.
+    # Keep this seed aligned with code/r/econ_demo.R.
     rng = np.random.default_rng(123)
 
     # Define panel structure.
@@ -70,20 +77,23 @@ def main() -> None:
 
     df = pd.DataFrame(rows)
 
-    # Estimate: y ~ x1 + x2 + country FE + year FE
+    # Estimate: y ~ x1 + x2 + country FE + year FE.
     # C(country) and C(year) create dummy variables (fixed effects).
     model = smf.ols("y ~ x1 + x2 + C(country) + C(year)", data=df)
+
     # Cluster standard errors at the country level.
+    # Assumption (brief): observations may be correlated within country but
+    # independent across countries.
     results = model.fit(cov_type="cluster", cov_kwds={"groups": df["country"]})
 
     # Print full regression summary to terminal.
     print(results.summary())
 
     # Create output folders if they do not already exist.
-    output_dir = Path("outputs")
-    tables_dir = output_dir / "tables"
-    output_dir.mkdir(parents=True, exist_ok=True)
+    tables_dir = root / "outputs" / "tables"
+    figures_dir = root / "outputs" / "figures"
     tables_dir.mkdir(parents=True, exist_ok=True)
+    figures_dir.mkdir(parents=True, exist_ok=True)
 
     # Save a tidy coefficient table.
     coefs = pd.DataFrame(
@@ -111,7 +121,7 @@ def main() -> None:
     plt.ylabel("y")
     plt.legend()
     plt.tight_layout()
-    plt.savefig(tables_dir / "py_plot.png", dpi=150)
+    plt.savefig(figures_dir / "py_plot.png", dpi=150)
     plt.close()
 
 

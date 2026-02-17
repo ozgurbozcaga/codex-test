@@ -1,17 +1,27 @@
-# Python virtual environment
+# Virtual environments
 .venv/
+venv/
 
-# Python cache
+# Data and generated outputs
+outputs/
+data_raw/
+
+# Python caches and artifacts
 __pycache__/
-*.pyc
+*.py[cod]
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ipynb_checkpoints/
 
-# R history
+# R artifacts
 .Rhistory
 .RData
+.Ruserdata
+.Rproj.user/
 
-# Output files
-outputs/
-
-# OS files
+# OS/editor noise
 .DS_Store
 Thumbs.db
+.vscode/
